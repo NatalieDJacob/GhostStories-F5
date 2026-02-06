@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghost Stories - Interactive Activity</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Nunito:wght@400;700&display=swap');
+
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --accent: #fdcb6e; /* Halloween Orange */
+            --bg-dark: #2d3436;
+            --text-dark: #2d3436;
+            --correct: #00b894;
+            --wrong: #d63031;
+            --slot-bg: rgba(108, 92, 231, 0.1);
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #2c0e52; /* Deep spooky purple */
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(255,255,255,0.05) 2%, transparent 3%),
+                radial-gradient(circle at 80% 80%, rgba(255,255,255,0.05) 2%, transparent 3%);
+            background-size: 100px 100px;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- Login Screen --- */
+        .login-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(44, 14, 82, 0.95);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 20px #fdcb6e;
+            width: 300px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .login-box h2 {
+            font-family: 'Creepster', cursive;
+            color: var(--primary);
+            font-size: 2.5rem;
+            margin: 0 0 20px 0;
+            letter-spacing: 2px;
+        }
+
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 5px; }
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #dfe6e9;
+            border-radius: 8px;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+
+        .start-btn {
+            background: var(--accent);
+            color: var(--text-dark);
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+            width: 100%;
+        }
+        .start-btn:hover { transform: scale(1.05); background: #e1b12c; }
+
+        /* --- Main Activity --- */
+        .container {
+            display: none; /* Hidden until login */
+            max-width: 1100px;
+            background: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+            animation: fadeIn 0.8s;
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        h1 {
+            font-family: 'Creepster', cursive;
+            color: var(--primary);
+            font-size: 3rem;
+            margin: 0;
+            text-shadow: 2px 2px var(--accent);
+        }
+
+        .student-info {
+            color: #636e72;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-top: 5px;
+        }
+
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 2.5fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .layout-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Text Area */
+        .text-content {
+            font-size: 1.05rem;
+            line-height: 1.9;
+            text-align: justify; /* Requirement */
+        }
+        
+        .paragraph { margin-bottom: 20px; }
+
+        /* Drop Zones */
+        .drop-zone {
+            display: inline-flex;
+            min-width: 120px;
+            min-height: 25px;
+            border-bottom: 3px dashed var(--secondary);
+            background-color: var(--slot-bg);
+            margin: 0 5px;
+            vertical-align: baseline; /* Align with text */
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: all 0.2s;
+            padding: 2px 5px;
+        }
+
+        .drop-zone.drag-over {
+            background-color: rgba(253, 203, 110, 0.3);
+            border-bottom-color: var(--accent);
+            transform: scale(1.02);
+        }
+
+        /* Draggable Items inside Drop Zone */
+        .drop-zone .draggable-item {
+            margin: 0;
+            width: auto;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 2px 8px;
+            font-size: 1rem;
+            display: inline;
+            box-shadow: none;
+        }
+
+        /* Sidebar Options */
+        .options-panel {
+            background: #f1f2f6;
+            padding: 20px;
+            border-radius: 12px;
+            height: fit-content;
+            border: 2px solid #dfe4ea;
+            position: sticky;
+            top: 20px;
+        }
+
+        .options-title {
+            text-align: center;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        .draggable-item {
+            background: white;
+            border: 1px solid #b2bec3;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            cursor: grab;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+
+        .draggable-item:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .draggable-item.dragging { opacity: 0.5; }
+
+        .submit-btn {
+            display: block;
+            margin: 30px auto 0;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Creepster', cursive;
+            letter-spacing: 2px;
+            box-shadow: 0 5px 15px rgba(108, 92, 231, 0.4);
+        }
+        .submit-btn:hover { background: #5849be; transform: scale(1.05); }
+
+        /* --- Scoreboard Modal --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .scoreboard {
+            background: white;
+            width: 90%;
+            max-width: 600px;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            max-height: 95vh;
+            overflow-y: auto;
+            position: relative;
+            animation: slideUp 0.5s;
+        }
+
+        /* --- CAT ANIMATION STYLES --- */
+        .cat-stage {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        #cat-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            transition: transform 1s ease-in-out;
+        }
+
+        /* Dynamic Expressions */
+        .eye-heart, .eye-x { display: none; }
+        .paw-thumb, .paw-facepalm { display: none; }
+        
+        /* 0 Score - Dying State */
+        .cat-dying #cat-svg {
+            transform: rotate(90deg) translateY(30px);
+        }
+        .cat-dying .eye-normal { display: none; }
+        .cat-dying .eye-x { display: block; }
+        .cat-dying .mouth { d: path("M 90 130 Q 100 115 110 130"); } /* Frown upside down */
+
+        /* Love State */
+        .cat-love .eye-normal { display: none; }
+        .cat-love .eye-heart { display: block; animation: beat 1s infinite; }
+        .cat-love .mouth { d: path("M 85 125 Q 100 145 115 125"); } /* Big smile */
+
+        /* Thumbs Up */
+        .cat-thumb .paw-thumb { display: block; animation: bounce 1s infinite alternate; }
+        .cat-thumb .mouth { d: path("M 85 125 Q 100 140 115 125"); }
+
+        /* Perplexed */
+        .cat-perplexed #head-group { animation: tilt 2s infinite ease-in-out; }
+        .cat-perplexed .mouth { d: path("M 85 130 Q 95 120 115 130"); } /* Squiggle */
+
+        /* Animations */
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+        @keyframes tilt { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .floating-phrase {
+            font-family: 'Creepster', cursive;
+            font-size: 2rem;
+            color: var(--primary);
+            margin: 15px 0;
+            animation: float 2s infinite ease-in-out;
+            text-shadow: 2px 2px #fff;
+        }
+
+        .answer-key {
+            text-align: left;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            border: 1px solid #eee;
+        }
+        .key-row { margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        .key-id { font-weight: bold; color: var(--primary); margin-right: 5px; }
+
+        .restart-btn {
+            background: var(--text-dark);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            margin-top: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-overlay" id="loginScreen">
+        <div class="login-box">
+            <h2>Ghost Login</h2>
+            <div class="input-group">
+                <label>Name:</label>
+                <input type="text" id="studentName" placeholder="Enter your name">
+            </div>
+            <div class="input-group">
+                <label>Class:</label>
+                <input type="text" id="studentClass" placeholder="Enter your class">
+            </div>
+            <button class="start-btn" onclick="startGame()">Start Activity</button>
+        </div>
+    </div>
+
+    <div class="container" id="gameContainer">
+        <div class="header-section">
+            <h1>Ghost Stories Debunked</h1>
+            <div class="student-info" id="displayStudentInfo"></div>
+        </div>
+
+        <p style="background: #e1f0ff; padding: 10px; border-left: 5px solid var(--primary); border-radius: 5px;">
+            <strong>Instruction:</strong> Drag and drop the correct sentences (A - H) into the gaps (1 - 6). There are two extra sentences.
+        </p>
+
+        <div class="layout-grid">
+            <div class="text-content">
+                <div class="paragraph">
+                    If you have ever been spooked by some ghost stories, sleep easy - there is a perfectly rational explanation for some of them.
+                </div>
+
+                <div class="paragraph">
+                    Although the cover of The Amityville Horror says it is based on a true story, most of this tale is anything but. 1. <span class="drop-zone" data-index="1"></span>. On November 13, 1974, Ronald Defeo Jr shot and killed his parents and four siblings while they slept. But after that, the truth gets murky. According to the Lutzes, the family that moved in after the murder, the house was haunted. People and furniture levitated and shape-shifted, and gelatinous drops appeared out of nowhere. Mrs Lutz began having nightmares of the murder. 2. <span class="drop-zone" data-index="2"></span>. There is no evidence to show that the family that has lived in the house since the Lutzes has reported any type of paranormal activity.
+                </div>
+
+                <div class="paragraph">
+                    When a ghost terrorises a group of scientists, it is likely to face far more skepticism than it would in an ordinary workplace. That is what happened at Coventry University in 1998. Workers at Vic Tandy's medical lab began calling the place haunted after experiencing feelings of depression, cold shivers and apparitions while in the lab. 3. <span class="drop-zone" data-index="3"></span>. When he turned around to face it, the creature disappeared. After a bit of problem-solving, the engineer discovered it wasn't a ghost that was tormenting the lab, but a low-frequency standing wave in the centre of the room. The origin of the wave? A fan in the corner. It turns out, the 19-hertz frequency was able to trigger a madness of sorts in Tandy and his colleagues. 4. <span class="drop-zone" data-index="4"></span>.
+                </div>
+
+                <div class="paragraph">
+                    Another famous ghost story almost turned deadly, but not for the reason you might expect. After moving into a new home in 1912, the H. family almost immediately began experiencing depression, poor sleep, apparitions and phantom sounds. On one occasion, in the middle of the morning, as Mrs H passed from the drawing room into the dining room, she was surprised to see at the further end of the dining room, a strange woman, dark haired and dressed in black coming towards her. 5. <span class="drop-zone" data-index="5"></span>. In her place, she saw a reflection of herself in the mirror, dressed in a light silk waist. On the night of January 15, she went to the opera with her whole family. That night she had vague and strange dreams, which appeared to last for hours. When the morning came, she felt exhausted and ill to het up. Her husband told her that in the middle of the night he woke up, feelings as if someone had grabbed by the throat and was trying to strangle him. He sat up in bed and had a violent fit of coughing, which lasted about five minutes. 6. <span class="drop-zone" data-index="6"></span>. Now he was continually waking, answering the telephone and the doorbell, which had never rung, and looking for burglars, who never materialised. Upon further investigation, it was discovered the H. family were actually suffering from carbon monoxide poisoning. Their house's furnace was faulty and was slowly releasing the deadly gas into the home. The result was the family's hallucinations and unexplained sickness.
+                </div>
+            </div>
+
+            <div class="options-panel" id="optionsPool">
+                <div class="options-title">Options (Drag these)</div>
+                <div class="draggable-item" draggable="true" id="optA" data-val="A"><strong>A.</strong> Unfortunately for those who love a good ghost story, the claims are largely considered a hoax.</div>
+                <div class="draggable-item" draggable="true" id="optB" data-val="B"><strong>B.</strong> Her husband had always slept heavily, never hearing a sound and nothing disturbed him.</div>
+                <div class="draggable-item" draggable="true" id="optC" data-val="C"><strong>C.</strong> One night, Tandy himself was working alone when he saw a dark figure creeping up behind him.</div>
+                <div class="draggable-item" draggable="true" id="optD" data-val="D"><strong>D.</strong> There is a legend that one of the former slaves killed his master's family and still haunts the mansion.</div>
+                <div class="draggable-item" draggable="true" id="optE" data-val="E"><strong>E.</strong> As she walked on steadily into the dining room to meet her, she disappeared.</div>
+                <div class="draggable-item" draggable="true" id="optF" data-val="F"><strong>F.</strong> The story starts with a very grisly murder.</div>
+                <div class="draggable-item" draggable="true" id="optG" data-val="G"><strong>G.</strong> The Amityville house now belongs to the city of New York, but many believe it is still the property of the ghosts.</div>
+                <div class="draggable-item" draggable="true" id="optH" data-val="H"><strong>H.</strong> When the fan was turned off, the ghostly hauntings ended.</div>
+            </div>
+        </div>
+
+        <button class="submit-btn" onclick="checkAnswers()">Submit Answers</button>
+    </div>
+
+    <div class="modal-overlay" id="resultModal">
+        <div class="scoreboard">
+            
+            <div class="cat-stage" id="catStage">
+                <svg id="cat-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                    <g id="head-group">
+                        <circle cx="100" cy="100" r="70" fill="#f5f6fa" stroke="#b2bec3" stroke-width="3"/>
+                        <path d="M 40 50 L 60 90 L 30 90 Z" fill="#f5f6fa" stroke="#b2bec3" stroke-width="3"/>
+                        <path d="M 160 50 L 140 90 L 170 90 Z" fill="#f5f6fa" stroke="#b2bec3" stroke-width="3"/>
+                        <polygon points="45,60 55,80 35,80" fill="#ffb8b8" opacity="0.6"/>
+                        <polygon points="155,60 145,80 165,80" fill="#ffb8b8" opacity="0.6"/>
+                        
+                        <path d="M 28 100 Q 15 110 28 120 Q 15 130 35 140" fill="none" stroke="#b2bec3" stroke-width="2"/>
+                        <path d="M 172 100 Q 185 110 172 120 Q 185 130 165 140" fill="none" stroke="#b2bec3" stroke-width="2"/>
+                        
+                        <g class="eye-normal">
+                            <circle cx="75" cy="95" r="12" fill="#2d3436" />
+                            <circle cx="125" cy="95" r="12" fill="#2d3436" />
+                            <circle cx="78" cy="92" r="4" fill="white" />
+                            <circle cx="128" cy="92" r="4" fill="white" />
+                        </g>
+                        <g class="eye-heart">
+                            <path d="M 75 95 m -12,0 a 12,12 0 1,0 24,0 a 12,12 0 1,0 -24,0" fill="#e17055" transform="translate(-10,0) scale(1.5)" />
+                            <path d="M 65 90 L 75 100 L 85 90 C 85 80 75 80 75 90 C 75 80 65 80 65 90" fill="#d63031" />
+                            <path d="M 115 90 L 125 100 L 135 90 C 135 80 125 80 125 90 C 125 80 115 80 115 90" fill="#d63031" />
+                        </g>
+                        <g class="eye-x">
+                            <line x1="65" y1="85" x2="85" y2="105" stroke="#2d3436" stroke-width="4" />
+                            <line x1="85" y1="85" x2="65" y2="105" stroke="#2d3436" stroke-width="4" />
+                            <line x1="115" y1="85" x2="135" y2="105" stroke="#2d3436" stroke-width="4" />
+                            <line x1="135" y1="85" x2="115" y2="105" stroke="#2d3436" stroke-width="4" />
+                        </g>
+
+                        <ellipse cx="100" cy="112" rx="6" ry="4" fill="#ff7675" />
+
+                        <path class="mouth" d="M 85 125 Q 100 135 115 125" fill="none" stroke="#2d3436" stroke-width="3" stroke-linecap="round"/>
+
+                        <line x1="70" y1="115" x2="30" y2="110" stroke="#b2bec3" stroke-width="1"/>
+                        <line x1="70" y1="120" x2="30" y2="122" stroke="#b2bec3" stroke-width="1"/>
+                        <line x1="130" y1="115" x2="170" y2="110" stroke="#b2bec3" stroke-width="1"/>
+                        <line x1="130" y1="120" x2="170" y2="122" stroke="#b2bec3" stroke-width="1"/>
+                        
+                        <g class="paw-thumb" transform="translate(130, 130) rotate(-15)">
+                             <path d="M 0 10 L 0 -5 Q 0 -15 10 -5 L 10 10 Z" fill="#f5f6fa" stroke="#b2bec3" stroke-width="2"/>
+                             <circle cx="5" cy="10" r="10" fill="#f5f6fa" stroke="#b2bec3" stroke-width="2"/>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="floating-phrase" id="feedbackText"></div>
+            <h2 id="finalScore"></h2>
+
+            <div class="answer-key">
+                <h3>Correct Answer Key:</h3>
+                <div class="key-row"><span class="key-id">1 (F):</span> The story starts with a very grisly murder.</div>
+                <div class="key-row"><span class="key-id">2 (A):</span> Unfortunately for those who love a good ghost story...</div>
+                <div class="key-row"><span class="key-id">3 (C):</span> One night, Tandy himself was working alone...</div>
+                <div class="key-row"><span class="key-id">4 (H):</span> When the fan was turned off, the ghostly hauntings ended.</div>
+                <div class="key-row"><span class="key-id">5 (E):</span> As she walked on steadily into the dining room...</div>
+                <div class="key-row"><span class="key-id">6 (B):</span> Her husband had always slept heavily...</div>
+            </div>
+
+            <button class="restart-btn" onclick="location.reload()">Restart Activity</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Login Logic ---
+        function startGame() {
+            const name = document.getElementById('studentName').value.trim();
+            const sClass = document.getElementById('studentClass').value.trim();
+
+            if (name === "" || sClass === "") {
+                alert("Please enter your Name and Class to proceed!");
+                return;
+            }
+
+            document.getElementById('displayStudentInfo').innerText = `Student: ${name} | Class: ${sClass}`;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'block';
+        }
+
+        // --- Drag and Drop Logic ---
+        const draggables = document.querySelectorAll('.draggable-item');
+        const dropZones = document.querySelectorAll('.drop-zone');
+        const optionsPool = document.getElementById('optionsPool');
+
+        let draggedItem = null;
+
+        draggables.forEach(item => {
+            item.addEventListener('dragstart', function() {
+                draggedItem = this;
+                this.classList.add('dragging');
+            });
+            item.addEventListener('dragend', function() {
+                draggedItem = null;
+                this.classList.remove('dragging');
+            });
+        });
+
+        dropZones.forEach(zone => {
+            zone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.classList.add('drag-over');
+            });
+            zone.addEventListener('dragleave', function() {
+                this.classList.remove('drag-over');
+            });
+            zone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('drag-over');
+
+                if (draggedItem) {
+                    // Check if zone already has an item
+                    if (this.children.length > 0) {
+                        // Move existing item back to pool
+                        optionsPool.appendChild(this.children[0]);
+                    }
+                    this.appendChild(draggedItem);
+                }
+            });
+        });
+
+        // Allow dropping back to options pool
+        optionsPool.addEventListener('dragover', e => e.preventDefault());
+        optionsPool.addEventListener('drop', function(e) {
+            e.preventDefault();
+            if (draggedItem) {
+                optionsPool.appendChild(draggedItem);
+            }
+        });
+
+        // --- Grading Logic ---
+        function checkAnswers() {
+            const correctAnswers = {
+                1: 'F',
+                2: 'A',
+                3: 'C',
+                4: 'H',
+                5: 'E',
+                6: 'B'
+            };
+
+            let score = 0;
+            let userAnswers = {};
+
+            // Check slots
+            for (let i = 1; i <= 6; i++) {
+                const zone = document.querySelector(`.drop-zone[data-index="${i}"]`);
+                if (zone.children.length > 0) {
+                    const val = zone.children[0].getAttribute('data-val');
+                    if (val === correctAnswers[i]) {
+                        score++;
+                    }
+                }
+            }
+
+            showResults(score);
+        }
+
+        function showResults(score) {
+            const modal = document.getElementById('resultModal');
+            const catStage = document.getElementById('catStage');
+            const feedback = document.getElementById('feedbackText');
+            const scoreDisplay = document.getElementById('finalScore');
+            
+            // Reset Animation Classes
+            catStage.className = 'cat-stage'; 
+            
+            // Generate Feedback
+            let phrase = "";
+            let color = "";
+
+            if (score === 6) {
+                catStage.classList.add('cat-love');
+                phrase = "Fantastic! You're the bomb!";
+                color = "#00b894";
+            } else if (score >= 4) {
+                catStage.classList.add('cat-thumb');
+                phrase = "Way to go! You can do it!";
+                color = "#0984e3";
+            } else if (score === 3) {
+                // Neutral
+                phrase = "Just nice, but you can do better!";
+                color = "#fdcb6e";
+            } else if (score >= 1) {
+                catStage.classList.add('cat-perplexed');
+                phrase = "You need to work hard! Gambate!";
+                color = "#e17055";
+            } else {
+                // Score 0 - Dying
+                catStage.classList.add('cat-dying');
+                phrase = "OMG!!! I'm dying!!!";
+                color = "#d63031";
+            }
+
+            feedback.innerText = phrase;
+            feedback.style.color = color;
+            scoreDisplay.innerText = `Score: ${score} / 6`;
+            
+            modal.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
